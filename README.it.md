@@ -8,6 +8,10 @@ la multicalcolatrice e la guida di Skorpion OS. *English: [README.md](README.md)
 
 È già installato in `~/.launcher/`: non c'è nulla da scaricare e non esiste una release.
 
+La copia in una ISO è la versione pronta nel momento in cui è stata creata, quindi in questo
+repository possono esserci già aggiornamenti più recenti: arrivano in Skorpion OS con la versione
+successiva.
+
 | Tasti | Cosa fa |
 |---|---|
 | Alt + F1 | apre il launcher; premuto di nuovo, lo chiude |

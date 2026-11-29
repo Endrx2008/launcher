@@ -8,6 +8,9 @@ multicalculator and the Skorpion OS guide. *Italiano: [README.it.md](README.it.m
 
 Already installed in `~/.launcher/`: nothing to download, and there is no release.
 
+The copy in an ISO is the version that was ready when the ISO was built, so this repository may
+already have newer updates: they reach Skorpion OS with its next version.
+
 | Keys | Does |
 |---|---|
 | Alt + F1 | opens the launcher; pressed again, closes it |
