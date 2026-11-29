@@ -1,4 +1,4 @@
-# launcher — Skorpion Launcher
+# launcher: Skorpion Launcher
 
 Il launcher delle app di [Skorpion OS](https://github.com/Endrx2008/skorpion_os) per le edizioni **Lite**
 (Debian + i3) e **Mantis** (Arch + Hyprland), con una chat **SKAI** di lato. Nella stessa cartella ci sono
