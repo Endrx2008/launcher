@@ -574,6 +574,8 @@ class AppLauncher(QtWidgets.QMainWindow):
             QtGui.QShortcut(QtGui.QKeySequence(keys), self, activated=slot)
 
         self.apply_dark_mode_style()
+        # the theme switched in another SKAI app (guide, SKAI Manager …) changes here at once
+        self._theme_watch = skcommon.watch_theme(self, self.follow_theme)
         self.start_model_detection()
 
     # ──────────────────────────────────────────────────────────────────────
@@ -841,6 +843,11 @@ class AppLauncher(QtWidgets.QMainWindow):
         self.dark_mode = not self.dark_mode
         self.apply_dark_mode_style()
         skcommon.save_theme("dark" if self.dark_mode else "light")
+
+    def follow_theme(self, theme):
+        if (theme == "dark") != self.dark_mode:
+            self.dark_mode = theme == "dark"
+            self.apply_dark_mode_style()
 
     def update_toggle_icon(self):
         # Same wording as the wizard's toggle: it names the theme you switch to

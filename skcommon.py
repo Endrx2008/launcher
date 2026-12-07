@@ -3,8 +3,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 """Shared pieces of the Skorpion launcher, multicalculator, guide and SKAI
-Manager: the wizard-style colour themes, the desktop environment we run in
-and the choice of the Ollama model. Launcher, multicalculator and guide are
+Manager: the wizard-style colour themes (one theme for every app, followed
+live), the desktop environment we run in and the choice of the Ollama model. Launcher, multicalculator and guide are
 in the Lite (i3) and Mantis (Hyprland) editions; SKAI Manager is in every
 edition, Cinnamon included (there desktop() answers 'other')."""
 
@@ -41,22 +41,60 @@ PALETTES = {
 }
 
 
-def load_theme() -> str:
+def read_theme_file():
+    """'dark' or 'light' as written in THEME_FILE, None when it is missing or unreadable."""
     try:
         with open(THEME_FILE, "r", encoding="utf-8") as f:
-            theme = json.load(f).get("theme", "dark")
-        return theme if theme in PALETTES else "dark"
+            theme = json.load(f).get("theme")
+        return theme if theme in PALETTES else None
     except Exception:
-        return "dark"
+        return None
+
+
+def load_theme() -> str:
+    return read_theme_file() or "dark"
 
 
 def save_theme(theme: str):
+    """Written to a temporary file and renamed: an app watching the file never reads it half written."""
     try:
         CONFIG_DIR.mkdir(parents=True, exist_ok=True)
-        with open(THEME_FILE, "w", encoding="utf-8") as f:
+        tmp = THEME_FILE.with_name(THEME_FILE.name + ".tmp")
+        with open(tmp, "w", encoding="utf-8") as f:
             json.dump({"theme": theme}, f)
+        os.replace(tmp, THEME_FILE)
     except Exception as e:
         print(f"Error saving theme config: {e}")
+
+
+def watch_theme(parent, on_change):
+    """Every SKAI app (launcher, multicalculator, guide, SKAI Manager, setup wizard; sk_notes has
+    its own copy) follows the one theme in THEME_FILE: when any of them switches it, this calls
+    on_change(theme) in the others at once. Watches the folder too, because save_theme() replaces
+    the file (the watch on the old file is lost) and the file may not exist yet.
+    Returns the QFileSystemWatcher (parented to `parent`, so it lives as long as the window)."""
+    from PySide6.QtCore import QFileSystemWatcher
+    try:
+        CONFIG_DIR.mkdir(parents=True, exist_ok=True)
+    except OSError:
+        pass
+    watcher = QFileSystemWatcher(parent)
+
+    def rewatch():
+        for p in (str(CONFIG_DIR), str(THEME_FILE)):
+            if os.path.exists(p) and p not in watcher.files() + watcher.directories():
+                watcher.addPath(p)
+
+    def changed(*_):
+        rewatch()
+        theme = read_theme_file()
+        if theme:  # missing or half written: keep the current theme
+            on_change(theme)
+
+    watcher.fileChanged.connect(changed)
+    watcher.directoryChanged.connect(changed)
+    rewatch()
+    return watcher
 
 
 # ──────────────────────────────────────────────────────────────────────────

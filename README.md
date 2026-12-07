@@ -18,11 +18,16 @@ already have newer updates: they reach Skorpion OS with its next version.
 | type anywhere | searches the apps (Enter opens the first result) |
 | Ctrl + C | opens the multicalculator (Ctrl + C in the calculator goes back) |
 | Ctrl + F | goes to the search box |
-| Ctrl + T | light / dark theme (shared with the other Skorpion tools) |
+| Ctrl + T | light / dark theme (shared with the other Skorpion tools: every open one changes at once) |
 | Ctrl + I | lists the shortcuts |
 | Escape | back to the categories; on the home page it closes the launcher |
 
 The Cinnamon edition has its own menu: launcher, multicalculator and guide are not part of it.
+
+The guide has its own light / dark button (and Ctrl + T): like the one of the launcher, it switches the
+theme of every SKAI app at once (launcher, multicalculator, SKAI Manager, setup wizard, sk_notes when its
+theme is left on SKAI). On an installed system (not in the live session) the guide also shows a box at
+the top right, **Click here to manage SKAI**, that opens SKAI Manager.
 
 ## Files
 
@@ -31,7 +36,7 @@ The Cinnamon edition has its own menu: launcher, multicalculator and guide are n
 | `launcher.py` | the launcher: categories from the `.desktop` files, favourites, power menu, SKAI chat |
 | `multicalculator_ui.py`, `safe_math.py` | the multicalculator (expressions are evaluated without `eval`) |
 | `guide/visualizer.py`, `guide/index_dark.html`, `guide/index_light.html` | the guide; it shows the keys really bound in `~/.config/hypr/hyprland.lua` or `~/.config/i3/config` |
-| `skcommon.py` | themes and desktop detection, shared with [skai_manager](https://github.com/Endrx2008/skai_manager) |
+| `skcommon.py` | themes (one theme for every SKAI app, followed live) and desktop detection, shared with [skai_manager](https://github.com/Endrx2008/skai_manager) |
 | `skai_memory.py`, `skai_memory_bridge.py` | copies of the SKAI_ Memory library from [sk_notes](https://github.com/Endrx2008/sk_notes): do not edit them here |
 
 ## SKAI

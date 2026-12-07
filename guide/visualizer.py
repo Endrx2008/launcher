@@ -13,6 +13,7 @@ import os
 import re
 import sys
 import json
+import subprocess
 import webbrowser
 from urllib.parse import quote
 
@@ -276,15 +277,36 @@ def live_bindings(env):
 # WINDOW
 # ──────────────────────────────────────────────────────────────────────────
 
-def guide_url():
-    """file:// URL of the guide in the launcher theme, with the desktop and
-    its live key bindings in the fragment (read by the page's script)."""
-    theme = skcommon.load_theme()
+SKAI_MANAGER = os.path.join(os.path.dirname(HERE), "skai_manager.py")
+
+
+def is_live_session() -> bool:
+    """The live session of the ISO runs as 'user' (same test as the SKAI setup wizard)."""
+    import getpass
+    return getpass.getuser() == "user"
+
+
+def show_manage_box() -> bool:
+    """'Click here to manage SKAI' only on an installed system: in the live session there is
+    nothing to manage (the setup wizard and SKAI Manager do nothing there)."""
+    return os.path.exists(SKAI_MANAGER) and not is_live_session()
+
+
+def guide_file(theme):
     html_file = os.path.join(HERE, f"index_{theme}.html")
-    if not os.path.exists(html_file):
-        html_file = os.path.join(HERE, "index_dark.html")
+    return html_file if os.path.exists(html_file) else os.path.join(HERE, "index_dark.html")
+
+
+def guide_url(app=False):
+    """file:// URL of the guide in the launcher theme, with the desktop and
+    its live key bindings in the fragment (read by the page's script).
+    app=True: the page is in the guide window, so it shows the theme button
+    (and, on an installed system, the SKAI Manager box)."""
+    html_file = guide_file(skcommon.load_theme())
     env = skcommon.desktop()
     fragment = f"env={env}"
+    if app:
+        fragment += "&app=1" + ("&manage=1" if show_manage_box() else "")
     bindings = live_bindings(env)
     if bindings:
         fragment += "&keys=" + quote(json.dumps(bindings, separators=(",", ":")))
@@ -292,29 +314,59 @@ def guide_url():
 
 
 def main():
-    html_file, fragment = guide_url()
     try:
         from PySide6.QtWidgets import QApplication, QMainWindow
         from PySide6.QtCore import QUrl
         from PySide6.QtGui import QGuiApplication, QKeySequence, QShortcut
+        from PySide6.QtWebEngineCore import QWebEnginePage
         from PySide6.QtWebEngineWidgets import QWebEngineView
     except ImportError:
         # qt6-webengine missing: the guide opens in the web browser
+        html_file, fragment = guide_url()
         webbrowser.open("file://" + quote(html_file) + "#" + fragment)
         return
+    html_file, fragment = guide_url(app=True)
+
+    class Page(QWebEnginePage):
+        """The page asks for things with console.log('skorpion:<what>')."""
+
+        def __init__(self, window):
+            super().__init__(window)
+            self.window = window
+
+        def javaScriptConsoleMessage(self, level, message, line, source):  # noqa: N802 - Qt API
+            if message == "skorpion:theme":
+                # every SKAI app follows the file; this window too, through its watcher
+                skcommon.save_theme("light" if self.window.theme == "dark" else "dark")
+                self.window.follow_theme(skcommon.load_theme())
+            elif message == "skorpion:manage":
+                subprocess.Popen([sys.executable, SKAI_MANAGER], start_new_session=True,
+                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
     class MainWindow(QMainWindow):
         def __init__(self):
             super().__init__()
             self.setWindowTitle("Skorpion OS Guide")
             self.resize(860, 700)
+            self.theme = skcommon.load_theme()
             self.browser = QWebEngineView()
-            url = QUrl.fromLocalFile(html_file)
-            url.setFragment(fragment, QUrl.ParsingMode.TolerantMode)
-            self.browser.load(url)
+            self.browser.setPage(Page(self))
+            self.load_guide()
             self.setCentralWidget(self.browser)
             # Ctrl+Q closes the guide (Alt+F5 works too); Esc closes the open card
             QShortcut(QKeySequence("Ctrl+Q"), self, activated=self.close)
+            # the theme switched here or in another SKAI app: the page is shown again in it
+            self._theme_watch = skcommon.watch_theme(self, self.follow_theme)
+
+        def load_guide(self):
+            url = QUrl.fromLocalFile(guide_file(self.theme))
+            url.setFragment(fragment, QUrl.ParsingMode.TolerantMode)
+            self.browser.load(url)
+
+        def follow_theme(self, theme):
+            if theme != self.theme:
+                self.theme = theme
+                self.load_guide()
 
     app = QApplication(sys.argv)
     app.setApplicationName(APP_ID)

@@ -488,6 +488,8 @@ class MultiCalculatorApp(QWidget):
 
         self.theme = skcommon.load_theme()
         self.apply_theme()
+        # the theme switched in another SKAI app changes here at once
+        self._theme_watch = skcommon.watch_theme(self, self.follow_theme)
 
         self.btn_back_home = QPushButton("←  HOME")
         self.btn_back_home.setObjectName("secondary")
@@ -537,6 +539,11 @@ class MultiCalculatorApp(QWidget):
         self.theme = "light" if self.theme == "dark" else "dark"
         self.apply_theme()
         skcommon.save_theme(self.theme)
+
+    def follow_theme(self, theme):
+        if theme != self.theme:
+            self.theme = theme
+            self.apply_theme()
 
     def apply_theme(self):
         palette = dict(PALETTES.get(self.theme, PALETTES["dark"]), font=FONT)

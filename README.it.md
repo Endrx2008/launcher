@@ -19,11 +19,16 @@ successiva.
 | scrivi ovunque | cerca tra le app (Invio apre il primo risultato) |
 | Ctrl + C | apre la multicalcolatrice (Ctrl + C nella calcolatrice torna indietro) |
 | Ctrl + F | va alla casella di ricerca |
-| Ctrl + T | tema chiaro / scuro (condiviso con gli altri strumenti Skorpion) |
+| Ctrl + T | tema chiaro / scuro (condiviso con gli altri strumenti Skorpion: cambia subito in tutti quelli aperti) |
 | Ctrl + I | elenca le scorciatoie |
 | Esc | torna alle categorie; dalla pagina iniziale chiude il launcher |
 
 L'edizione Cinnamon ha un suo menu: launcher, multicalcolatrice e guida non ne fanno parte.
+
+La guida ha un suo pulsante chiaro / scuro (e Ctrl + T): come quello del launcher, cambia subito il tema
+di tutte le app SKAI (launcher, multicalcolatrice, SKAI Manager, procedura guidata, sk_notes se il suo
+tema è lasciato su SKAI). Su un sistema installato (non nella sessione live) la guida mostra anche un
+riquadro in alto a destra, **Click here to manage SKAI**, che apre SKAI Manager.
 
 ## File
 
@@ -32,7 +37,7 @@ L'edizione Cinnamon ha un suo menu: launcher, multicalcolatrice e guida non ne f
 | `launcher.py` | il launcher: categorie dai file `.desktop`, preferiti, menu di spegnimento, chat SKAI |
 | `multicalculator_ui.py`, `safe_math.py` | la multicalcolatrice (le espressioni sono calcolate senza `eval`) |
 | `guide/visualizer.py`, `guide/index_dark.html`, `guide/index_light.html` | la guida; mostra i tasti davvero assegnati in `~/.config/hypr/hyprland.lua` o `~/.config/i3/config` |
-| `skcommon.py` | temi e riconoscimento del desktop, in comune con [skai_manager](https://github.com/Endrx2008/skai_manager) |
+| `skcommon.py` | temi (un solo tema per tutte le app SKAI, seguito subito) e riconoscimento del desktop, in comune con [skai_manager](https://github.com/Endrx2008/skai_manager) |
 | `skai_memory.py`, `skai_memory_bridge.py` | copie della libreria SKAI_ Memory di [sk_notes](https://github.com/Endrx2008/sk_notes): non modificarle qui |
 
 ## SKAI

@@ -190,15 +190,67 @@
             border: 1px dashed #d9d3cb;
         }
         .shortcut-info p { margin: 4px 0; }
+
+        /* Theme button and SKAI box: shown only inside the guide window (visualizer.py) */
+        header { position: relative; }
+        .theme-toggle {
+            position: absolute;
+            top: 0;
+            right: 4px;
+            background: transparent;
+            color: #5e5a55;
+            border: 1px solid #d9d3cb;
+            border-radius: 4px;
+            padding: 5px 12px;
+            font-family: inherit;
+            font-size: 0.75em;
+            letter-spacing: 1px;
+            cursor: pointer;
+        }
+        .theme-toggle:hover { border-color: #c75200; color: #1a1a1a; }
+        .layout { max-width: 800px; margin: 0 auto; }
+        .manage-box { display: none; }
+        body.has-manage header, body.has-manage .layout { max-width: 1010px; }
+        body.has-manage .layout {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) 200px;
+            gap: 22px;
+            align-items: start;
+        }
+        body.has-manage .container { max-width: none; margin: 0; }
+        body.has-manage .manage-box {
+            display: block;
+            position: sticky;
+            top: 16px;
+            margin-top: 46px;
+            background-color: #ffffff;
+            border: 1px solid #d9d3cb;
+            border-left: 4px solid #c75200;
+            border-radius: 6px;
+            padding: 14px 16px;
+            cursor: pointer;
+            text-decoration: none;
+            outline: none;
+            transition: border-color 0.2s ease, background-color 0.2s ease;
+        }
+        body.has-manage .manage-box:hover, body.has-manage .manage-box:focus {
+            background-color: #faf7f3;
+            border-color: #c75200;
+        }
+        .manage-box h2 { margin: 0; font-size: 1em; color: #c75200; letter-spacing: 2px; }
+        .manage-box p { font-size: 0.85em; margin-top: 8px; }
+        .manage-box p.cta { color: #e05c00; font-weight: bold; }
     </style>
 </head>
 <body>
     <header>
+        <button id="theme-toggle" class="theme-toggle" type="button" title="Switch between the dark and the light theme (Ctrl+T)" hidden>☾  DARK</button>
         <h1>SKORPION OS</h1>
         <p class="subtitle">MASTER KEY SYSTEM  ·  USAGE GUIDE</p>
         <p class="intro">Learn how to use Skorpion OS<span id="desktop-name"></span>, with the function keys to control your system. Click a card to read more.</p>
     </header>
 
+    <div class="layout">
     <div class="container">
         <h3 class="section-title">Function keys</h3>
         <div class="key-combo master" data-action="master" data-card="fn-master" tabindex="0">
@@ -375,7 +427,7 @@
         <div class="key-combo compact" data-action="skai_manager" data-env="hyprland i3" data-card="win-24" tabindex="0">
             <h2>SKAI Manager</h2>
             <p class="keys"><span class="key">Alt</span> + <span class="key">F9</span></p>
-            <p>Manage the local AI: models, on / off, remote PC.</p>
+            <p>Manage the local AI: setup, models, on / off, remote PC. It is in the launcher too.</p>
         </div>
             </div>
         </details>
@@ -396,6 +448,14 @@
         </div>
 
         <footer>SKORPION OS  ·  USAGE GUIDE</footer>
+    </div>
+
+    <!-- installed system only (not the live session): opens SKAI Manager -->
+    <a id="manage-box" class="manage-box" href="#" tabindex="0" title="Open SKAI Manager">
+        <h2>SKAI</h2>
+        <p>What the SKAI setup wizard installed (Ollama, the models, the shared memory, the Firefox memory link) is managed in SKAI Manager: install, remove or replace each part, also later.</p>
+        <p class="cta">Click here to manage SKAI &rarr;</p>
+    </a>
     </div>
 
     <script>
@@ -536,7 +596,7 @@
             },
             "win-24": {
                         "title": "SKAI Manager",
-                        "description": "Manages the local AI of Skorpion OS (available once the SKAI setup wizard is done).\n\n• Models: download a model (the Qwen 2.5 family or any model of the Ollama library, searched by name) or remove one. Every Skorpion app always uses the biggest installed model, so one model at a time is enough.\n• On / Off: turn the local Ollama off to free memory, and on again.\n• Remote PC: use the Ollama of another computer of your network instead of this one (for experienced users).\n\nPress the same keys again to close it."
+                        "description": "Manages the local AI of Skorpion OS (available once the SKAI setup wizard is done).\n\n• Models: download a model (the Qwen 2.5 family or any model of the Ollama library, searched by name) or remove one. Every Skorpion app always uses the biggest installed model, so one model at a time is enough.\n• On / Off: turn the local Ollama off to free memory, and on again.\n• Remote PC: use the Ollama of another computer of your network instead of this one (for experienced users).\n• Setup: install, remove or replace what the setup wizard installed (Ollama, the SKAI_ Memory access, the memory link of SKAI for Firefox), also after the wizard is gone.\n\nYou can also open it from the launcher (SKAI Manager). Press the same keys again to close it."
             }
         };
         const desktopNames = { hyprland: "Hyprland", i3: "i3" };
@@ -591,6 +651,32 @@
                 } else {
                     hint.hidden = true;
                 }
+            }
+        }
+
+        // Inside the guide window visualizer.py reads these messages: switch the theme of every
+        // SKAI app, open SKAI Manager. In a web browser (no window) both stay hidden.
+        if (params.get('app') === '1') {
+            const send = (what) => console.log('skorpion:' + what);
+            const toggle = document.getElementById('theme-toggle');
+            toggle.hidden = false;
+            toggle.onclick = () => send('theme');
+            document.addEventListener('keydown', (event) => {
+                if (event.ctrlKey && (event.key === 't' || event.key === 'T')) {
+                    event.preventDefault();
+                    send('theme');
+                }
+            });
+            if (params.get('manage') === '1') {
+                document.body.classList.add('has-manage');
+                const box = document.getElementById('manage-box');
+                box.onclick = (event) => { event.preventDefault(); send('manage'); };
+                box.addEventListener('keydown', (event) => {
+                    if (event.key === 'Enter' || event.key === ' ') {
+                        event.preventDefault();
+                        send('manage');
+                    }
+                });
             }
         }
 
