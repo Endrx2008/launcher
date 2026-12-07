@@ -23,6 +23,7 @@ from PySide6.QtCore import Signal
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # skcommon, safe_math
 import skcommon
+import skai_settings  # which Ollama model each SKAI app uses, chosen in SKAI Manager
 import skai_memory_bridge as memory_bridge  # SKAI_ Memory: shared memory of the SKAI apps (optional)
 from skcommon import PALETTES, FONT, CONFIG_DIR
 
@@ -300,14 +301,17 @@ def start_detached(argv, cwd=None):
 # ──────────────────────────────────────────────────────────────────────────
 
 def detect_ollama_model():
-    """Asks Ollama's /api/tags for the installed model with the most
-    parameters. Returns None if Ollama is not reachable or has no models."""
+    """The chat model for the launcher, or None for "no model" (Ollama not reachable,
+    no chat model installed, or SKAI switched off for the launcher in SKAI Manager).
+    The model is the one chosen in SKAI Manager when installed; automatic = the
+    installed chat model with the most parameters. Read again at every call."""
     try:
+        if not skai_settings.app_config("launcher")["enabled"]:
+            return None
         resp = requests.get(f"{OLLAMA_URL}/api/tags", timeout=3)
         if not resp.ok:
             return None
-        best = skcommon.biggest_model(resp.json().get("models", []))
-        return best["name"] if best else None
+        return skai_settings.pick_chat_model("launcher", resp.json().get("models", [])) or None
     except Exception:
         return None
 
@@ -320,10 +324,16 @@ class OllamaBridge(QtCore.QObject):
     error = Signal(int, str)
 
 
-def stream_chat(bridge, request_id, model, messages, cancel):
-    """Calls Ollama /api/chat with streaming and emits the tokens one by one."""
+def stream_chat(bridge, request_id, current_model, messages, cancel):
+    """Calls Ollama /api/chat with streaming and emits the tokens one by one.
+    The model is resolved again first, so a change in SKAI Manager counts at once."""
     full_text = ""
     try:
+        model = detect_ollama_model()
+        if not model:
+            raise RuntimeError(skcommon.AI_UNAVAILABLE_MESSAGE.replace("\n", " "))
+        if model != current_model:
+            bridge.model_detected.emit(model)  # updates the model name in the header
         with requests.post(
             f"{OLLAMA_URL}/api/chat",
             json={"model": model, "messages": messages, "stream": True},
@@ -1281,6 +1291,10 @@ if __name__ == "__main__":
 
     setup_icon_theme()
     CONFIG_DIR.mkdir(parents=True, exist_ok=True)
+
+    # be listed in SKAI Manager (never raises)
+    skai_settings.register_app("launcher", "Launcher", "SKAI chat in the launcher (Alt+F1)",
+                               kinds=("chat",), detect=["~/.launcher/launcher.py"])
 
     # First-run guide: shown only the first time
     guide_flag_file = CONFIG_DIR / "guide_shown.json"

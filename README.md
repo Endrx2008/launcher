@@ -37,12 +37,14 @@ the top right, **Click here to manage SKAI**, that opens SKAI Manager.
 | `multicalculator_ui.py`, `safe_math.py` | the multicalculator (expressions are evaluated without `eval`) |
 | `guide/visualizer.py`, `guide/index_dark.html`, `guide/index_light.html` | the guide; it shows the keys really bound in `~/.config/hypr/hyprland.lua` or `~/.config/i3/config` |
 | `skcommon.py` | themes (one theme for every SKAI app, followed live) and desktop detection, shared with [skai_manager](https://github.com/Endrx2008/skai_manager) |
+| `skai_settings.py` | copy of the module from [skai_manager](https://github.com/Endrx2008/skai_manager) that reads the model chosen in SKAI Manager and lists the launcher there: do not edit it here |
 | `skai_memory.py`, `skai_memory_bridge.py` | copies of the SKAI_ Memory library from [sk_notes](https://github.com/Endrx2008/sk_notes): do not edit them here |
 
 ## SKAI
 
-The chat talks to the local Ollama (`http://localhost:11434`) and uses the installed model with the most parameters; the
-answer is streamed. Without Ollama, or without a model, the panel says so and offers **Retry**. Models
+The chat talks to the local Ollama (`http://localhost:11434`) and uses the model chosen for the launcher in SKAI Manager
+(automatic = the installed chat model with the most parameters); the
+answer is streamed. Without Ollama, without a model, or with SKAI switched off for the launcher, the panel says so and offers **Retry**. Models
 are installed by the SKAI setup wizard and managed with SKAI Manager (Alt + F9).
 
 When SKAI_ Memory is installed (it comes with the `sk-notes` package) the chat first looks up what the
