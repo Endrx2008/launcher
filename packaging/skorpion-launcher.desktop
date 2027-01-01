@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Skorpion Launcher
+Comment=Opens the apps, with a SKAI chat on the side
+Comment[it]=Apre le app, con una chat SKAI a fianco
+Exec=skorpion-launcher
+Icon=system-run
+Terminal=false
+Categories=Utility;
+StartupWMClass=skorpion-launcher

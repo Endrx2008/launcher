@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Skorpion OS guide
+Name[it]=Guida di Skorpion OS
+Comment=Keys and tools of Skorpion OS
+Comment[it]=Tasti e strumenti di Skorpion OS
+Exec=skorpion-guide
+Icon=help-browser
+Terminal=false
+Categories=Utility;Documentation;
+StartupWMClass=skorpion-guide

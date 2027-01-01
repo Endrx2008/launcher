@@ -6,11 +6,16 @@ la multicalcolatrice e la guida di Skorpion OS. *English: [README.md](README.md)
 
 ## In Skorpion OS
 
-È già installato in `~/.launcher/`: non c'è nulla da scaricare e non esiste una release.
+Scarica `skorpion-launcher_<versione>_all.deb` dall'[ultima release](https://github.com/Endrx2008/launcher/releases/latest), poi:
 
-La copia in una ISO è la versione pronta nel momento in cui è stata creata, quindi in questo
-repository possono esserci già aggiornamenti più recenti: arrivano in Skorpion OS con la versione
-successiva.
+```sh
+sudo apt install ./skorpion-launcher_*_all.deb
+```
+
+In uno Skorpion OS che ha ancora i programmi di SKAI come file in `~/.launcher/`, esegui poi una volta
+`skorpion-use-packages` (senza sudo): le scorciatoie restano come sono e aprono i programmi dei pacchetti. Dei file
+vecchi resta una copia.
+`skorpion-use-packages` arriva con il pacchetto di [skai_manager](https://github.com/Endrx2008/skai_manager).
 
 | Tasti | Cosa fa |
 |---|---|
@@ -54,7 +59,8 @@ app SKAI, poi registra lo scambio nelle note del launcher. Senza, non cambia nul
 ## Avvio a mano
 
 ```sh
-python3 ~/.launcher/launcher.py
+python3 launcher.py          # la guida: python3 guide/visualizer.py
+sh tools/build_deb.sh        # → dist/skorpion-launcher_<versione>_all.deb
 ```
 
 Servono Python 3, PySide6 e `requests`, già presenti in Skorpion OS. Le impostazioni stanno in

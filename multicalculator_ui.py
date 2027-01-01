@@ -16,7 +16,7 @@ from PySide6.QtWidgets import (
 from PySide6.QtCore import QTimer, Qt, QLocale
 from PySide6.QtGui import QDoubleValidator, QGuiApplication
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # skcommon, safe_math
+sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))  # skcommon, safe_math
 from safe_math import safe_eval
 
 import skcommon
@@ -555,7 +555,7 @@ class MultiCalculatorApp(QWidget):
         )
 
     def back_to_home(self):
-        current_dir = os.path.dirname(os.path.abspath(__file__))
+        current_dir = os.path.dirname(os.path.realpath(__file__))
         launcher_path = os.path.join(current_dir, "launcher.py")
         subprocess.Popen([sys.executable, launcher_path], start_new_session=True)
         self.close()

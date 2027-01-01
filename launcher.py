@@ -21,7 +21,7 @@ import requests
 from PySide6 import QtWidgets, QtGui, QtCore, QtNetwork
 from PySide6.QtCore import Signal
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # skcommon, safe_math
+sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))  # skcommon, safe_math
 import skcommon
 import skai_settings  # which model each SKAI app uses, chosen in SKAI Manager
 import skai_memory_bridge as memory_bridge  # SKAI_ Memory: shared memory of the SKAI apps (optional)
@@ -1053,7 +1053,7 @@ class AppLauncher(QtWidgets.QMainWindow):
 
     def launch_calculator(self):
         try:
-            script_dir = pathlib.Path(__file__).parent.resolve()
+            script_dir = pathlib.Path(__file__).resolve().parent
             calculator_path = script_dir / "multicalculator_ui.py"
             if calculator_path.exists():
                 start_detached([sys.executable, str(calculator_path)])
@@ -1279,7 +1279,7 @@ def listen_for_toggle(window):
 
 
 if __name__ == "__main__":
-    script_dir = pathlib.Path(__file__).parent.resolve()
+    script_dir = pathlib.Path(__file__).resolve().parent
 
     app = QtWidgets.QApplication(sys.argv)
     app.setApplicationName(APP_ID)
@@ -1294,7 +1294,7 @@ if __name__ == "__main__":
 
     # be listed in SKAI Manager (never raises)
     skai_settings.register_app("launcher", "Launcher", "SKAI chat in the launcher (Alt+F1)",
-                               kinds=("chat",), detect=["~/.launcher/launcher.py"])
+                               kinds=("chat",), detect=["~/.launcher/launcher.py", "/usr/bin/skorpion-launcher"])
 
     # First-run guide: shown only the first time
     guide_flag_file = CONFIG_DIR / "guide_shown.json"

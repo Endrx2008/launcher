@@ -13,12 +13,13 @@ import os
 import re
 import sys
 import json
+import shutil
 import subprocess
 import webbrowser
 from urllib.parse import quote
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, os.path.dirname(HERE))  # skcommon.py lives in ~/.launcher
+HERE = os.path.dirname(os.path.realpath(__file__))
+sys.path.insert(0, os.path.dirname(HERE))  # skcommon.py is in the folder above
 
 import skcommon  # noqa: E402
 
@@ -53,13 +54,13 @@ def key_name(k):
 def classify(command):
     """Which guide card a bound command belongs to (None = not shown)."""
     c = command.lower()
-    if "launcher.py" in c:
+    if "launcher.py" in c or "skorpion-launcher" in c:
         return "launcher"
-    if "visualizer.py" in c:
+    if "visualizer.py" in c or "skorpion-guide" in c:
         return "guide"
     if "multicalculator" in c:
         return "calculator"
-    if "skai_manager.py" in c:
+    if "skai_manager.py" in c or "skai-manager" in c:
         return "skai_manager"
     if re.search(r"\b(nano|vim?|nvim|gedit|xed|featherpad|geany)\b", c) and \
             re.search(r"config|\.lua|\.conf", c):
@@ -277,7 +278,11 @@ def live_bindings(env):
 # WINDOW
 # ──────────────────────────────────────────────────────────────────────────
 
-SKAI_MANAGER = os.path.join(os.path.dirname(HERE), "skai_manager.py")
+def skai_manager():
+    """How to start SKAI Manager: its package, or the file beside the launcher (None = it is not there)."""
+    command = shutil.which("skai-manager")
+    beside = os.path.join(os.path.dirname(HERE), "skai_manager.py")
+    return [command] if command else [sys.executable, beside] if os.path.exists(beside) else None
 
 
 def is_live_session() -> bool:
@@ -289,7 +294,7 @@ def is_live_session() -> bool:
 def show_manage_box() -> bool:
     """'Click here to manage SKAI' only on an installed system: in the live session there is
     nothing to manage (the setup wizard and SKAI Manager do nothing there)."""
-    return os.path.exists(SKAI_MANAGER) and not is_live_session()
+    return skai_manager() is not None and not is_live_session()
 
 
 def guide_file(theme):
@@ -340,7 +345,7 @@ def main():
                 skcommon.save_theme("light" if self.window.theme == "dark" else "dark")
                 self.window.follow_theme(skcommon.load_theme())
             elif message == "skorpion:manage":
-                subprocess.Popen([sys.executable, SKAI_MANAGER], start_new_session=True,
+                subprocess.Popen(skai_manager(), start_new_session=True,
                                  stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
     class MainWindow(QMainWindow):
