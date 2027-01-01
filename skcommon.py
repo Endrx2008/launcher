@@ -4,7 +4,7 @@
 
 """Shared pieces of the Skorpion launcher, multicalculator, guide and SKAI
 Manager: the wizard-style colour themes (one theme for every app, followed
-live), the desktop environment we run in and the choice of the Ollama model. Launcher, multicalculator and guide are
+live), the desktop environment we run in and the choice of the AI model. Launcher, multicalculator and guide are
 in the Lite (i3) and Mantis (Hyprland) editions; SKAI Manager is in every
 edition, Cinnamon included (there desktop() answers 'other')."""
 
@@ -116,9 +116,9 @@ DESKTOP_NAMES = {"hyprland": "Hyprland", "i3": "i3", "other": "Linux"}
 
 
 # ──────────────────────────────────────────────────────────────────────────
-# OLLAMA MODEL: every SKAI app uses the installed model with the most
+# AI MODEL: every SKAI app uses the installed model with the most
 # parameters (details.parameter_size of /api/tags, e.g. "14.8B", "494.03M");
-# the size on disk only breaks ties, or decides when Ollama gives no count.
+# the size on disk only breaks ties, or decides when the AI engine gives no count.
 # ──────────────────────────────────────────────────────────────────────────
 
 _PARAMETERS = re.compile(r"([\d.]+)\s*([KMBT]?)", re.IGNORECASE)
@@ -144,7 +144,7 @@ def biggest_model(models):
     return max(models, key=lambda m: (parameter_count(m), m.get("size", 0) or 0))
 
 
-# Shown by every SKAI tool when Ollama cannot be reached or has no model.
+# Shown by every SKAI tool when the AI engine cannot be reached or has no model.
 AI_UNAVAILABLE_TITLE = "AI unavailable"
 AI_UNAVAILABLE_MESSAGE = ("AI features are disabled.\n"
                           "It looks like you turned off AI in the SKAI settings.\n"

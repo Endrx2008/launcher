@@ -2,7 +2,7 @@
 # Licensed under GNU GPL v3 or later — see the LICENSE file or <https://www.gnu.org/licenses/>
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""SKAI app settings: which Ollama model each Skorpion app uses, and whether its AI is on.
+"""SKAI app settings: which local model each Skorpion app uses, and whether its AI is on.
 
 One file, the same in every Python SKAI app (copy it as it is; JavaScript apps follow
 SKAI_APPS.md, which describes the same rules). Standard library only.
@@ -10,10 +10,12 @@ SKAI_APPS.md, which describes the same rules). Standard library only.
 SKAI Manager writes the choices in ~/.config/skorpion-suite/settings.json:
 
     "skai_enabled": true,                   # all SKAI features on/off (missing = on)
+    "vision_enabled": true,                 # the engine of the vision models on/off (missing = on)
     "skai_apps": {
         "sk_notes": {"enabled": true,       # this app on/off (missing = on)
                      "chat_model": "",      # "" = automatic: the chat model with the most parameters
-                     "embed_model": ""}     # "" = automatic, "off" = none, or a model name
+                     "embed_model": "",     # "" = automatic, "off" = none, or a model name
+                     "vision_model": ""}    # "" = automatic, or an id of skai_vision.MODELS
     }
 
 An app finds out what to use with app_config(), pick_chat_model() and pick_embed_model().
@@ -28,7 +30,7 @@ import re
 
 DEFAULT_HOST = "http://localhost:11434"
 EMBED_OFF = "off"
-KINDS = ("chat", "embedding")
+KINDS = ("chat", "embedding", "vision")   # vision: skai_vision.py, it does not run in the AI engine
 
 
 def _xdg(var, default):
@@ -59,8 +61,9 @@ def read_settings():
 
 def app_config(app_id, settings=None):
     """What SKAI Manager chose for one app:
-    {"enabled", "chat_model", "embed_model", "host"}. enabled is False when either the
-    switch of all SKAI features or the app's own switch is off."""
+    {"enabled", "chat_model", "embed_model", "vision_model", "vision", "host"}. enabled is False
+    when either the switch of all SKAI features or the app's own switch is off, vision when the
+    vision engine is off."""
     data = read_settings() if settings is None else settings
     apps = data.get("skai_apps")
     entry = apps.get(app_id) if isinstance(apps, dict) else None
@@ -69,11 +72,13 @@ def app_config(app_id, settings=None):
         "enabled": data.get("skai_enabled", True) is not False and entry.get("enabled", True) is not False,
         "chat_model": str(entry.get("chat_model") or ""),
         "embed_model": str(entry.get("embed_model") or ""),
-        "host": str(data.get("ollama_host") or DEFAULT_HOST),
+        "vision_model": str(entry.get("vision_model") or ""),
+        "vision": data.get("vision_enabled", True) is not False,
+        "host": str(data.get("host") or DEFAULT_HOST),
     }
 
 
-# ── models (entries of Ollama's /api/tags) ────────────────────────────────
+# ── models (entries of the AI engine's /api/tags) ────────────────────────────────
 
 _PARAMETERS = re.compile(r"(?:(\d+)\s*x\s*)?([\d.]+)\s*([KMBT]?)", re.IGNORECASE)
 _SCALE = {"": 1, "K": 1e3, "M": 1e6, "B": 1e9, "T": 1e12}

@@ -23,7 +23,7 @@ from PySide6.QtCore import Signal
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # skcommon, safe_math
 import skcommon
-import skai_settings  # which Ollama model each SKAI app uses, chosen in SKAI Manager
+import skai_settings  # which model each SKAI app uses, chosen in SKAI Manager
 import skai_memory_bridge as memory_bridge  # SKAI_ Memory: shared memory of the SKAI apps (optional)
 from skcommon import PALETTES, FONT, CONFIG_DIR
 
@@ -31,7 +31,7 @@ ICON_DIR = "/usr/share/icons/Ars-Dark-Icons/apps/48"
 SPECIAL_ICON_DIR = "/usr/share/icons/Sours-Full-Color/apps/scalable"
 ICON_THEME = "Ars-Dark-Icons"
 
-OLLAMA_URL = "http://localhost:11434"
+ENGINE_URL = "http://localhost:11434"
 
 # Wayland app_id: ~/.config/hypr/hyprland.lua matches it to float and center the launcher
 APP_ID = "skorpion-launcher"
@@ -297,18 +297,18 @@ def start_detached(argv, cwd=None):
 
 
 # ──────────────────────────────────────────────────────────────────────────
-# OLLAMA (background threads, results back through Qt signals)
+# AI ENGINE (background threads, results back through Qt signals)
 # ──────────────────────────────────────────────────────────────────────────
 
-def detect_ollama_model():
-    """The chat model for the launcher, or None for "no model" (Ollama not reachable,
+def detect_chat_model():
+    """The chat model for the launcher, or None for "no model" (the AI engine not reachable,
     no chat model installed, or SKAI switched off for the launcher in SKAI Manager).
     The model is the one chosen in SKAI Manager when installed; automatic = the
     installed chat model with the most parameters. Read again at every call."""
     try:
         if not skai_settings.app_config("launcher")["enabled"]:
             return None
-        resp = requests.get(f"{OLLAMA_URL}/api/tags", timeout=3)
+        resp = requests.get(f"{ENGINE_URL}/api/tags", timeout=3)
         if not resp.ok:
             return None
         return skai_settings.pick_chat_model("launcher", resp.json().get("models", [])) or None
@@ -316,7 +316,7 @@ def detect_ollama_model():
         return None
 
 
-class OllamaBridge(QtCore.QObject):
+class EngineBridge(QtCore.QObject):
     """Signals emitted from worker threads, delivered on the UI thread."""
     model_detected = Signal(object)
     token_received = Signal(int, str)
@@ -325,17 +325,17 @@ class OllamaBridge(QtCore.QObject):
 
 
 def stream_chat(bridge, request_id, current_model, messages, cancel):
-    """Calls Ollama /api/chat with streaming and emits the tokens one by one.
+    """Calls /api/chat of the AI engine with streaming and emits the tokens one by one.
     The model is resolved again first, so a change in SKAI Manager counts at once."""
     full_text = ""
     try:
-        model = detect_ollama_model()
+        model = detect_chat_model()
         if not model:
             raise RuntimeError(skcommon.AI_UNAVAILABLE_MESSAGE.replace("\n", " "))
         if model != current_model:
             bridge.model_detected.emit(model)  # updates the model name in the header
         with requests.post(
-            f"{OLLAMA_URL}/api/chat",
+            f"{ENGINE_URL}/api/chat",
             json={"model": model, "messages": messages, "stream": True},
             stream=True,
             timeout=(5, 300),  # loading a big model the first time can take minutes
@@ -390,11 +390,11 @@ class AppLauncher(QtWidgets.QMainWindow):
         self.toggle_button.setToolTip("Toggle theme (Ctrl+T)")
         self.toggle_button.clicked.connect(self.toggle_dark_mode)
 
-        self.ollama = OllamaBridge(self)
-        self.ollama.model_detected.connect(self._on_model_detected)
-        self.ollama.token_received.connect(self._on_token)
-        self.ollama.response_finished.connect(self._on_response_finished)
-        self.ollama.error.connect(self._on_response_error)
+        self.engine = EngineBridge(self)
+        self.engine.model_detected.connect(self._on_model_detected)
+        self.engine.token_received.connect(self._on_token)
+        self.engine.response_finished.connect(self._on_response_finished)
+        self.engine.error.connect(self._on_response_error)
         self._request_id = 0
         self._cancel = threading.Event()
         self._busy = False
@@ -545,7 +545,7 @@ class AppLauncher(QtWidgets.QMainWindow):
         left_layout.addWidget(self.stacked_widget, 1)
         left_layout.addLayout(search_layout)
 
-        # The chat panel is always added; the Ollama check decides if it works
+        # The chat panel is always added; the engine check decides if it works
         self.chat_widget = self.create_chat_widget()
         self.splitter = QtWidgets.QSplitter(QtCore.Qt.Orientation.Horizontal)
         self.splitter.addWidget(left_widget)
@@ -593,9 +593,9 @@ class AppLauncher(QtWidgets.QMainWindow):
     # ──────────────────────────────────────────────────────────────────────
 
     def create_chat_widget(self):
-        """Side chat panel. While Ollama is being looked for it shows a waiting
-        state; if Ollama is missing or has no model it says so, with a Retry button."""
-        self.ollama_model = None
+        """Side chat panel. While the AI engine is being looked for it shows a waiting
+        state; if the AI engine is missing or has no model it says so, with a Retry button."""
+        self.chat_model = None
         self.conversation_history = []
         self._bot_response_started = False
 
@@ -624,7 +624,7 @@ class AppLauncher(QtWidgets.QMainWindow):
         state_page = QtWidgets.QWidget()
         state_layout = QtWidgets.QVBoxLayout(state_page)
         state_layout.setContentsMargins(0, 0, 0, 0)
-        self.chat_state_label = QtWidgets.QLabel("Looking for Ollama…")
+        self.chat_state_label = QtWidgets.QLabel("Looking for SKAI…")
         self.chat_state_label.setObjectName("chatState")
         self.chat_state_label.setWordWrap(True)
         self.chat_state_label.setAlignment(QtCore.Qt.AlignmentFlag.AlignCenter)
@@ -675,16 +675,16 @@ class AppLauncher(QtWidgets.QMainWindow):
         return widget
 
     def start_model_detection(self):
-        self.chat_state_label.setText("Looking for Ollama…")
+        self.chat_state_label.setText("Looking for SKAI…")
         self.retry_button.hide()
         self.chat_stack.setCurrentIndex(0)
         threading.Thread(
-            target=lambda: self.ollama.model_detected.emit(detect_ollama_model()),
+            target=lambda: self.engine.model_detected.emit(detect_chat_model()),
             daemon=True,
         ).start()
 
     def _on_model_detected(self, model):
-        self.ollama_model = model
+        self.chat_model = model
         if not model:
             self.model_label.setText("SKAI ASSISTANT")
             self.chat_state_label.setText(skcommon.AI_UNAVAILABLE_MESSAGE)
@@ -716,7 +716,7 @@ class AppLauncher(QtWidgets.QMainWindow):
         self.chat_display.setTextCursor(cursor)
         self.chat_display.ensureCursorVisible()
 
-    # ── Ollama streaming ───────────────────────────────────────────────
+    # ── AI engine streaming ───────────────────────────────────────────────
 
     def _send_or_stop(self):
         if self._busy:
@@ -731,7 +731,7 @@ class AppLauncher(QtWidgets.QMainWindow):
         self.send_chat_btn.setToolTip("Stop" if busy else "Send")
 
     def send_message(self):
-        if not self.ollama_model:
+        if not self.chat_model:
             return
         message = self.chat_input.text().strip()
         if not message:
@@ -762,14 +762,14 @@ class AppLauncher(QtWidgets.QMainWindow):
         self._last_question = message
         messages = [{"role": "system", "content": system_prompt.rstrip()}] + self.conversation_history
 
-        self.typing_label.setText("● Ollama is answering…")
+        self.typing_label.setText("● SKAI is answering…")
         self._set_busy(True)
         self._request_id += 1
         self._cancel = threading.Event()
         self._bot_response_started = False
         threading.Thread(
             target=stream_chat,
-            args=(self.ollama, self._request_id, self.ollama_model, messages, self._cancel),
+            args=(self.engine, self._request_id, self.chat_model, messages, self._cancel),
             daemon=True,
         ).start()
 

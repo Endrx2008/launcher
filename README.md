@@ -42,9 +42,9 @@ the top right, **Click here to manage SKAI**, that opens SKAI Manager.
 
 ## SKAI
 
-The chat talks to the local Ollama (`http://localhost:11434`) and uses the model chosen for the launcher in SKAI Manager
+The chat talks to the SKAI engine (`http://localhost:11434`, installed by SKAI Manager) and uses the model chosen for the launcher in SKAI Manager
 (automatic = the installed chat model with the most parameters); the
-answer is streamed. Without Ollama, without a model, or with SKAI switched off for the launcher, the panel says so and offers **Retry**. Models
+answer is streamed. Without the engine, without a model, or with SKAI switched off for the launcher, the panel says so and offers **Retry**. Models
 are installed by the SKAI setup wizard and managed with SKAI Manager (Alt + F9).
 
 When SKAI_ Memory is installed (it comes with the `sk-notes` package) the chat first looks up what the
